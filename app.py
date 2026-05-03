@@ -15,6 +15,26 @@ from utils import (
     format_play_count, generate_star_rating, format_duration,
     format_date, hash_password, verify_password
 )
+import urllib.parse
+
+MOVIE_THUMBNAILS = {
+    '星际穿越': 'epic sci-fi movie poster interstellar, space exploration, wormhole, black hole, dramatic cinematic lighting, dark blue and orange color scheme, IMAX style',
+    '盗梦空间': 'inception movie poster style, spinning top, dream layers, city folding, surreal architecture, dark thriller atmosphere, Leonardo DiCaprio style',
+    '肖申克的救赎': 'shawshank redemption movie poster, prison drama, hope and freedom theme, dramatic lighting, tim robbins morgan freeman, classic film poster style',
+    '阿甘正传': 'forrest gump movie poster, feather floating, tom hanks sitting on bench, warm nostalgic colors, american history theme, heartwarming drama',
+    '狂飙': 'chinese crime drama poster, dark gritty atmosphere, gangster vs police, zhang yi zhang songwen style, intense dramatic lighting, chinese characters',
+    '三体': 'three body problem sci-fi poster, chinese sci-fi epic, aliens and human confrontation, VR headset, dark forest theory, futuristic technology',
+    '进击的巨人': 'attack on titan anime poster, colossal titan breaking wall, eren mikasa armin, dark fantasy action, intense battle scene, japanese anime style',
+    '鬼灭之刃': 'demon slayer kimetsu no yaiba poster, tanjiro kamado with sword, nezuko, japanese edo period, vibrant colors, ufotable animation style, cherry blossoms',
+    '地球脉动': 'planet earth documentary poster, stunning nature landscape, wildlife animals, david attenborough style, breathtaking scenery, blue planet theme',
+}
+
+def get_video_thumbnail(title):
+    prompt = MOVIE_THUMBNAILS.get(title)
+    if not prompt:
+        prompt = f'movie poster for {title}, cinematic, dramatic lighting, professional film poster design'
+    encoded_prompt = urllib.parse.quote(prompt)
+    return f'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={encoded_prompt}&image_size=landscape_16_9'
 
 st.set_page_config(
     page_title=STREAMLIT_CONFIG['page_title'],
@@ -233,6 +253,7 @@ def render_video_grid(videos):
             if i + j < len(videos):
                 video = videos[i + j]
                 with cols[j]:
+                    thumbnail_url = get_video_thumbnail(video.title)
                     st.markdown(f"""
                         <div style="
                             background: linear-gradient(135deg, #1e1e30 0%, #252540 100%);
@@ -242,15 +263,30 @@ def render_video_grid(videos):
                             margin-bottom: 0.5rem;
                         ">
                             <div style="
-                                background: linear-gradient(135deg, #2d2d44 0%, #1a1a2e 100%);
+                                background: #2d2d44;
                                 border-radius: 8px;
-                                height: 100px;
-                                display: flex;
-                                align-items: center;
-                                justify-content: center;
-                                font-size: 2rem;
+                                height: 120px;
                                 margin-bottom: 0.5rem;
-                            ">🎬</div>
+                                overflow: hidden;
+                                position: relative;
+                            ">
+                                <img src="{thumbnail_url}" alt="{video.title}" style="
+                                    width: 100%;
+                                    height: 100%;
+                                    object-fit: cover;
+                                    border-radius: 8px;
+                                " onError="this.style.display='none'; this.parentElement.innerHTML='<div style=\\'display:flex;align-items:center;justify-content:center;height:100%;font-size:2rem;color:#666;\\'>🎬</div>';">
+                                <div style="
+                                    position: absolute;
+                                    bottom: 4px;
+                                    right: 4px;
+                                    background: rgba(0,0,0,0.7);
+                                    padding: 2px 6px;
+                                    border-radius: 4px;
+                                    font-size: 0.7rem;
+                                    color: white;
+                                ">⭐ {video.rating:.1f}</div>
+                            </div>
                             <div style="
                                 font-weight: bold;
                                 margin-bottom: 0.25rem;
@@ -264,8 +300,8 @@ def render_video_grid(videos):
                                 font-size: 0.75rem;
                                 color: #888;
                             ">
-                                <span>⭐ {video.rating:.1f}</span>
                                 <span>{video.play_count}播放</span>
+                                <span>{'剧集' if video.is_series else '电影'}</span>
                             </div>
                         </div>
                     """, unsafe_allow_html=True)
@@ -1175,13 +1211,7 @@ def main():
         st.rerun()
         return
     
-    try:
-        render_func()
-    except Exception as e:
-        st.error(f'页面加载出错: {str(e)}')
-        if st.button('返回首页'):
-            set_page('home')
-            st.rerun()
+    render_func()
     
     render_footer()
 
